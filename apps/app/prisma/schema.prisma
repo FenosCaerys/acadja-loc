@@ -1,0 +1,297 @@
+// Akadja Management System - Prisma Schema
+// System for managing fish trap blocks (akadja) locations on lakes
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_PRISMA_URL") // uses connection pooling
+  directUrl = env("DATABASE_URL_NON_POOLING") // uses a direct connection
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+enum UserRole {
+  ADMIN
+  USER
+}
+
+model User {
+  id               String    @id @default(cuid())
+  name             String?
+  email            String?   @unique
+  emailVerified    DateTime?
+  profilePictureId String?   @unique
+  image            String? // Required for auth.js 
+  accounts         Account[]
+
+  // Custom fields
+  username                   String?                     @unique
+  role                       UserRole                    @default(USER)
+  password                   String?
+  hasPassword                Boolean                     @default(false)
+  lastLocale                 String?
+  otpSecret                  String                      @default("")
+  otpMnemonic                String                      @default("")
+  otpVerified                Boolean                     @default(false)
+
+  // Basic profile fields
+  firstName                  String?
+  lastName                   String?
+  phoneNumber                String?
+  npi                        String?                     @unique // National Personal Identifier
+  nationality                String?
+  profession                 String?
+  ifu                        String?                     // Tax identification number
+  profileCompletionStep      Int                         @default(0)
+  
+  // Relations for akadja management
+  akadjaEntries             Akadja[]
+  akadjaGeoCreated          AkadjaGeo[]   @relation("AkadjaGeoCreated")
+  akadjaGeoVerified         AkadjaGeo[]   @relation("AkadjaGeoVerified")
+  adminLogs                 AdminLog[]    @relation("AdminLogs")
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Owner model for akadja owners (separate from admin users)
+model Owner {
+  id              String    @id @default(cuid())
+  
+  // Basic information
+  firstName       String
+  lastName        String
+  email           String    @unique
+  phoneNumber     String?
+  
+  // Identification
+  npi             String    @unique // National Personal Identifier
+  nationality     String?
+  profession      String?
+  ifu             String?   // Tax identification number
+  
+  // Timestamps
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  @@index([email])
+  @@index([npi])
+}
+
+// Enums for Akadja Management System
+
+enum AkadjaStatus {
+  NOUVEAU     // New akadja
+  ANCIEN      // Old akadja
+  ACTIF       // Active
+  INACTIF     // Inactive
+  MAINTENANCE // Under maintenance
+}
+
+enum AkadjaType {
+  GRAND_ACADJA  // Grand Acadja
+  PETIT_ACADJA  // Petit Acadja
+  MOYEN_ACADJA  // Moyen Acadja
+}
+
+
+// Main Akadja model for fish trap blocks
+model Akadja {
+  id                String        @id @default(cuid())
+  
+  // Basic information
+  name              String        // Name/identifier of the akadja
+  description       String?       // Description of the akadja
+  
+  // Location details
+  latitude          Float         // GPS latitude
+  longitude         Float         // GPS longitude
+  locationDetails   String?       // Additional location info
+  
+  // Akadja characteristics
+  status            AkadjaStatus  // Current status
+  size              Float?        // Size in meters
+  depth             Float?        // Depth in meters
+  capacity          Int?          // Fish capacity estimate
+  
+  // Ownership and management
+  ownerName         String?       // Name of owner/manager
+  ownerContact      String?       // Contact information
+  
+  // Installation details
+  installationDate  DateTime?     // When it was installed
+  lastMaintenance   DateTime?     // Last maintenance date
+  nextMaintenance   DateTime?     // Next scheduled maintenance
+  
+  // Admin relations
+  createdById       String?       // Admin who created the entry
+  createdBy         User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  
+  // Status and visibility
+  isActive          Boolean       @default(true)
+  isPublic          Boolean       @default(true) // Visible to public users
+  
+  // Additional metadata
+  notes             String?       // Additional notes
+  images            String[]      // Array of image URLs
+  
+  // Timestamps
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  
+  @@index([status])
+  @@index([isActive])
+  @@index([isPublic])
+}
+
+// Enhanced Akadja model with QGIS data support
+model AkadjaGeo {
+  id                String        @id @default(cuid())
+  
+  // QGIS original ID
+  qgisId            Int           @unique // Original ID from QGIS
+  
+  // Basic information from QGIS
+  nom               String        // Nom Acadja
+  type              AkadjaType    // Type Acadj
+  
+  // Location information
+  departement       String        // Depart
+  commune           String        // Commune
+  village           String        // Village
+  
+  // Geometry data (stored as GeoJSON)
+  geometry          Json          // MultiPolygon coordinates from QGIS
+  centroid          Json?         // Calculated centroid for display
+  
+  // Measurements
+  superficie        Float         // Surface area in m²
+  superficieHa      Float         // Surface area in hectares (calculated)
+  
+  // Ownership and management
+  proprietaire      String?       // Propietair
+  agent             String?       // Nom Agent
+  
+  // Dates
+  dateInstallation  DateTime?     // Date (if valid)
+  
+  // Additional data
+  autres            String?       // Autres
+  photos            String?       // Photos path
+  
+  // Status and management
+  isActive          Boolean       @default(true)
+  isPublic          Boolean       @default(true)
+  isVerified        Boolean       @default(false) // Verified by admin
+  
+  // Admin relations
+  createdById       String?       // Admin who imported/verified
+  createdBy         User?         @relation("AkadjaGeoCreated", fields: [createdById], references: [id], onDelete: SetNull)
+  verifiedById      String?       // Admin who verified the data
+  verifiedBy        User?         @relation("AkadjaGeoVerified", fields: [verifiedById], references: [id], onDelete: SetNull)
+  
+  // Timestamps
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  
+  @@index([qgisId])
+  @@index([type])
+  @@index([commune])
+  @@index([isActive])
+  @@index([isPublic])
+  @@index([isVerified])
+}
+
+// Admin logs for tracking akadja management actions
+model AdminLog {
+  id              String    @id @default(cuid())
+  
+  // Admin who performed the action
+  adminId         String
+  admin           User      @relation("AdminLogs", fields: [adminId], references: [id], onDelete: Cascade)
+  
+  // Action performed
+  action          AdminAction
+  entity          String    // Entity type (Akadja, User, etc.)
+  entityId        String    // Entity ID
+  
+  // Action details
+  description     String
+  oldValues       Json?     // Old values (for updates)
+  newValues       Json?     // New values (for updates)
+  
+  // Metadata
+  ipAddress       String?
+  userAgent       String?
+  
+  // Timestamps
+  createdAt       DateTime  @default(now())
+  
+  @@index([adminId])
+  @@index([action])
+  @@index([entity])
+  @@index([createdAt])
+}
+
+enum AdminAction {
+  CREATE
+  UPDATE
+  DELETE
+  VIEW
+  EXPORT
+  IMPORT
+  LOGIN
+  LOGOUT
+}
+
+// Dashboard statistics for akadja management
+model DashboardStats {
+  id                    String    @id @default(cuid())
+  
+  // Statistics period
+  period                DateTime  @unique // Monthly period date
+  
+  // General statistics
+  totalAkadja           Int       @default(0)
+  totalActiveAkadja     Int       @default(0)
+  totalUsers            Int       @default(0)
+  
+  // Statistics by zone
+  statsPerZone          Json?     // Detailed statistics per lake zone
+  
+  // Statistics by type
+  statsPerType          Json?     // Statistics per akadja type
+  
+  // Statistics by status
+  statsPerStatus        Json?     // Statistics per akadja status
+  
+  // Growth trends
+  growthRate            Float?    // Growth rate compared to previous month
+  
+  // Timestamps
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  
+  @@index([period])
+}

@@ -1,0 +1,71 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  --toastify-color-progress-light: hsl(var(--nextui-primary));
+  --toastify-color-progress-dark: hsl(var(--nextui-primary));
+  --toastify-color-progress-success: hsl(var(--nextui-success));
+  --toastify-icon-color-success: hsl(var(--nextui-success));
+  --toastify-color-progress-warning: hsl(var(--nextui-warning));
+  --toastify-icon-color-warning: hsl(var(--nextui-warning));
+  --toastify-color-progress-error: hsl(var(--nextui-danger));
+  --toastify-icon-color-error: hsl(var(--nextui-danger));
+  scroll-behavior: smooth; /* Ajout pour permettre un défilement fluide lors du clic sur les ancres */
+}
+
+/* Masquer les scrollbars sur tout le document */
+html,
+body {
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}
+
+/* Pour Chrome, Safari et Opera */
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+}
+
+/* Classe pour masquer les scrollbars tout en conservant la fonctionnalité de défilement */
+.hide-scrollbar {
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}
+
+/* Pour Chrome, Safari et Opera */
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Classe Tailwind pour masquer les scrollbars */
+.scrollbar-hide {
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Fix pour les z-index des cartes Leaflet */
+.leaflet-container {
+  z-index: 1 !important;
+}
+
+.leaflet-control-container {
+  z-index: 2 !important;
+}
+
+.leaflet-popup {
+  z-index: 3 !important;
+}
+
+/* S'assurer que les modals NextUI restent au-dessus */
+[data-slot="wrapper"] {
+  z-index: 9999 !important;
+}
+
+[data-slot="backdrop"] {
+  z-index: 9998 !important;
+}

@@ -1,0 +1,7 @@
+{
+  "name": "@akadja/tsconfig",
+  "dependencies": {
+    "eslint-config-custom": "*",
+    "custom-prettier-config": "*"
+  }
+}

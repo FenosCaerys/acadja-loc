@@ -1,0 +1,113 @@
+"use client"
+
+import { useState } from "react"
+import { useRouter } from "next/navigation"
+import { Eye, EyeOff } from "lucide-react"
+import { useAuth } from "@/hooks/useAuth"
+
+interface LoginFormProps {
+  onSwitchToRegister: () => void
+}
+
+export function LoginForm({ onSwitchToRegister }: LoginFormProps) {
+  const router = useRouter()
+  const { login } = useAuth()
+  const [formData, setFormData] = useState({
+    email: "",
+    password: "",
+  })
+  const [showPassword, setShowPassword] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState("")
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    })
+    setError("")
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsLoading(true)
+    setError("")
+
+    try {
+      const result = await login(formData.email, formData.password)
+
+      if (result.success) {
+        // Rediriger vers le dashboard admin
+        router.push("/fr/dashboard")
+      } else {
+        setError(result.error || "Une erreur est survenue")
+      }
+    } catch (err) {
+      setError("Une erreur est survenue lors de la connexion")
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  return (
+    <div className="w-full">
+      <div className="mb-8">
+        <h2 className="mb-2 text-2xl font-semibold text-gray-900">Connexion Administrateur</h2>
+        <p className="text-gray-600">Connectez-vous à votre compte administrateur</p>
+      </div>
+
+      {/* Form */}
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {error && (
+          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>
+        )}
+
+        {/* Email */}
+        <div>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            value={formData.email}
+            onChange={handleChange}
+            className="w-full rounded-lg border border-gray-300 bg-gray-50 px-4 py-3 outline-none transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+            placeholder="Email"
+            required
+          />
+        </div>
+
+        {/* Password */}
+        <div>
+          <div className="relative">
+            <input
+              type={showPassword ? "text" : "password"}
+              id="password"
+              name="password"
+              value={formData.password}
+              onChange={handleChange}
+              className="w-full rounded-lg border border-gray-300 bg-gray-50 px-4 py-3 pr-12 outline-none transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+              placeholder="Mot de passe"
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 transform text-gray-400 hover:text-gray-600"
+            >
+              {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Submit Button */}
+        <button
+          type="submit"
+          disabled={isLoading}
+          className="w-full rounded-lg bg-sky-500 px-4 py-3 font-medium text-white transition-colors hover:bg-gray-800 focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isLoading ? "Connexion..." : "Se connecter"}
+        </button>
+      </form>
+    </div>
+  )
+}
